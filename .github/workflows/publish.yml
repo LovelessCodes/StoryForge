@@ -168,6 +168,15 @@ jobs:
           $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json
           $id = ($releases | Where-Object { $_.tag_name -eq $tag } | Select-Object -First 1).id
           if (-not $id) { throw "no release found for $tag" }
+          # Re-running the job finds the zip from the previous attempt, and
+          # uploading a second asset with the same name is rejected with 422.
+          $assets = gh api "repos/$env:GITHUB_REPOSITORY/releases/$id/assets?per_page=100" | ConvertFrom-Json
+          $existing = ($assets | Where-Object { $_.name -eq $zip } | Select-Object -First 1)
+          if ($existing) {
+            Write-Host "Replacing existing $zip"
+            gh api -X DELETE "repos/$env:GITHUB_REPOSITORY/releases/assets/$($existing.id)"
+            if ($LASTEXITCODE -ne 0) { throw "deleting the old $zip failed" }
+          }
           Write-Host "Uploading $zip to $tag"
           # Release assets must go to uploads.github.com; the api.github.com
           # equivalent answers 404, and `gh release upload` cannot resolve a
