@@ -88,9 +88,13 @@ jobs:
           lld \
           xdg-utils
 
+      # The custom AppImage format is not in upstream tauri yet, so the CLI is
+      # installed from a fork. Pin the commit: the branch tip (d58aa87) does not
+      # compile, its `sharun.rs` passes a `Vec<u8>` where
+      # `write_and_make_executable` takes `&[u8]`.
       - name: Override tauri-cli with custom AppImage format (Linux)
         if: matrix.platform == 'ubuntu-22.04'
-        run: cargo install tauri-cli --git https://github.com/tauri-apps/tauri --branch feat/truly-portable-appimage --force
+        run: cargo install tauri-cli --git https://github.com/tauri-apps/tauri --rev 3b69f584e3a32a8607e0c2aa6543a88511085bfb --force
 
       - name: install frontend dependencies
         run: bun install
