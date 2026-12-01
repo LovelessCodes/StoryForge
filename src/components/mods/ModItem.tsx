@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-mod-updates";
 import { useSetModEnabled } from "@/hooks/use-set-mod-enabled";
 import { compareSemverAsc, hashPath } from "@/lib/helpers";
+import { modDatabaseUrl } from "@/lib/mod-url";
 import { toast } from "@/lib/notify";
 import type { Mod, ModTag, OutputMod } from "@/lib/types";
 import { useSettingsStore } from "@/stores/settings";
@@ -212,7 +213,7 @@ function ModSummary({
   tagColorMap: Record<string, string>;
 }) {
   const { t } = useTranslation();
-  const modUrl = `https://mods.vintagestory.at/${mod.urlalias ?? `show/mod/${mod.assetid}`}`;
+  const modUrl = modDatabaseUrl(mod);
 
   return (
     <div className="flex min-w-0 flex-1 items-start gap-3">

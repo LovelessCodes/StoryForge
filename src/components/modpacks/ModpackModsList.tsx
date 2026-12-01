@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { modDatabaseUrl } from "@/lib/mod-url";
 import type { ModInfo } from "@/lib/types";
 
 type ParsedMod = { modid: string; version: string };
@@ -47,7 +48,7 @@ function ModpackModRow({ modid, version }: ParsedMod) {
       ? mod.logofile
       : `https://mods.vintagestory.at${mod.logofile}`
     : "https://mods.vintagestory.at/web/img/mod-default.png";
-  const url = `https://mods.vintagestory.at/${mod.urlalias ?? `show/mod/${mod.assetid}`}`;
+  const url = modDatabaseUrl(mod);
 
   return (
     <div className="flex min-w-0 items-center gap-2">
