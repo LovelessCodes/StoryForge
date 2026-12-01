@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ModUpdate } from "@/hooks/use-mod-updates";
 import { pathDelimiter } from "@/lib/helpers";
+import { modDatabaseUrl } from "@/lib/mod-url";
 import { toast } from "@/lib/notify";
 import type { Mod, OutputMod } from "@/lib/types";
 
@@ -122,9 +123,7 @@ export function ModActions({
           render={
             <Button
               aria-label={t("mods.item.openOnModDB")}
-              onClick={() =>
-                void openUrl(`https://mods.vintagestory.at/${mod.urlalias ?? mod.modid}`)
-              }
+              onClick={() => void openUrl(modDatabaseUrl(mod))}
               size="icon-sm"
               variant="ghost"
             />
