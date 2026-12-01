@@ -8,6 +8,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.15] - 2026-12-01
+
+### Fixed
+
+- **The Mod Database button opens every mod**: it built its link from the mod's numeric id when the mod had no URL alias, and ModDB serves no page at that address, so 4,016 of the 9,899 catalog mods opened a 404 while the mod name link beside it worked. Both now use the `/show/mod/<asset>` address, and the modpack mod list shares the same code ([#324](https://github.com/LovelessCodes/StoryForge/issues/324)).
+- **Profile environment variables reach the game on macOS**: launching through `open -a` passed on its own environment only, so a profile variable such as `DOTNET_STARTUP_HOOKS` never reached the game while the same setup worked on Linux and Windows. The variables are now set on the `open` call, which hands them to the app it starts ([#322](https://github.com/LovelessCodes/StoryForge/issues/322)).
+
 ## [2.0.14] - 2026-11-20
 
 ### Fixed
