@@ -104,6 +104,9 @@
       "manifestUnavailable": "Не удалось загрузить информацию о версиях Optimum.",
       "noBuildForVersion": "Для версии {{version}} ещё нет сборки Optimum.",
       "summary": "Optimum {{version}} для Vintage Story {{base}}",
+      "versionLabel": "Версия Optimum",
+      "versionLatest": "Последняя ({{version}})",
+      "versionHint": "Выберите старую версию, если новая что-то ломает.",
       "copyNote": "Создаёт дополнительную копию папки версии; оригинал остаётся неизменным.",
       "retry": "Повторить"
     },

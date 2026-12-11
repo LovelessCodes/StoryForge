@@ -5,6 +5,13 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -17,6 +24,7 @@ import { useInstalledVersions } from "@/hooks/use-installed-versions";
 import {
   useInstallOptimum,
   useOptimumStatus,
+  useOptimumVersions,
   type OptimumManifestInfo,
   type OptimumProgress,
   type OptimumProgressPhase,
@@ -72,9 +80,59 @@ function NoBuildBody({ base }: { base: string }) {
   );
 }
 
+const LATEST = "latest";
+
+/** Release picker; hidden when the release list could not be read. */
+function OptimumVersionSelect({
+  latestVersion,
+  onValueChange,
+  value,
+  versions,
+}: {
+  latestVersion: string;
+  onValueChange: (value: string) => void;
+  value: string;
+  versions: string[];
+}) {
+  const { t } = useTranslation();
+  if (versions.length === 0) return null;
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-xs font-medium">{t("versions.optimum.sheet.versionLabel")}</span>
+      <Select
+        items={[
+          {
+            label: t("versions.optimum.sheet.versionLatest", { version: latestVersion }),
+            value: LATEST,
+          },
+          ...versions.map((version) => ({ label: version, value: version })),
+        ]}
+        value={value}
+        onValueChange={(next) => next && onValueChange(next)}
+      >
+        <SelectTrigger className="w-full" aria-label={t("versions.optimum.sheet.versionLabel")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={LATEST}>
+            {t("versions.optimum.sheet.versionLatest", { version: latestVersion })}
+          </SelectItem>
+          {versions.map((version) => (
+            <SelectItem key={version} value={version}>
+              {version}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-muted-foreground text-[11px]">{t("versions.optimum.sheet.versionHint")}</p>
+    </div>
+  );
+}
+
 function ReadyBody({
   base,
   manifest,
+  versions,
   actionLabel,
   pending,
   progress,
@@ -84,20 +142,30 @@ function ReadyBody({
 }: {
   base: string;
   manifest: OptimumManifestInfo;
+  versions: string[];
   actionLabel: string;
   pending: boolean;
   progress: OptimumProgress | null;
   showCancelling: boolean;
   onCancel: () => void;
-  onInstall: () => void;
+  onInstall: (version: string | undefined) => void;
 }) {
   const { t } = useTranslation();
+  const [version, setVersion] = useState(LATEST);
   const phaseLabel = (phase: OptimumProgressPhase) => t(`versions.optimum.phase.${phase}`);
+  const chosen = version === LATEST ? manifest.optimumVersion : version;
   return (
     <>
+      <OptimumVersionSelect
+        latestVersion={manifest.optimumVersion}
+        value={version}
+        versions={versions}
+        onValueChange={setVersion}
+      />
+
       <div className="bg-muted/40 grid gap-1 border p-3">
         <span className="font-mono text-xs font-medium">
-          {t("versions.optimum.sheet.summary", { version: manifest.optimumVersion, base })}
+          {t("versions.optimum.sheet.summary", { version: chosen, base })}
         </span>
         <span className="text-muted-foreground text-[11px]">
           {t("versions.optimum.sheet.copyNote")}
@@ -120,7 +188,10 @@ function ReadyBody({
             {t("common.actions.cancel")}
           </Button>
         ) : (
-          <Button variant="accent-primary" onClick={onInstall}>
+          <Button
+            variant="accent-primary"
+            onClick={() => onInstall(version === LATEST ? undefined : version)}
+          >
             {actionLabel}
           </Button>
         )}
@@ -150,6 +221,7 @@ export function OptimumInstallSheet({
   const base = baseVersion ?? "";
   const { data: status, isPending, refetch, isFetching } = useOptimumStatus(open && !!baseVersion);
   const { data: versions } = useInstalledVersions();
+  const { data: available } = useOptimumVersions(open && !!baseVersion);
   const install = useInstallOptimum();
   const [cancelling, setCancelling] = useState(false);
 
@@ -176,6 +248,7 @@ export function OptimumInstallSheet({
       <ReadyBody
         base={base}
         manifest={manifest}
+        versions={available ?? []}
         actionLabel={actionLabel}
         pending={pending}
         progress={install.progress}
@@ -184,10 +257,10 @@ export function OptimumInstallSheet({
           setCancelling(true);
           install.cancel();
         }}
-        onInstall={() => {
+        onInstall={(optimumVersion) => {
           setCancelling(false);
           install.mutate(
-            { baseVersion: base },
+            { baseVersion: base, optimumVersion },
             {
               onSuccess: () => {
                 onOpenChange(false);
