@@ -475,6 +475,7 @@ pub fn run() {
             // Optimum (client fork) overlay install
             optimum::get_optimum_status,
             optimum::install_optimum,
+            optimum::list_optimum_versions,
             // VulkanStory (client renderer fork) package install
             vulkanstory::get_vulkanstory_status,
             vulkanstory::install_vulkanstory,

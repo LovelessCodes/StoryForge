@@ -47,6 +47,7 @@ export type OptimumProgress = {
 };
 
 export const optimumStatusQueryKey = ["optimumStatus"] as const;
+export const optimumVersionsQueryKey = ["optimumVersions"] as const;
 
 export const useOptimumStatus = (enabled = true) => {
   return useQuery({
@@ -54,6 +55,18 @@ export const useOptimumStatus = (enabled = true) => {
     queryFn: () => invoke<OptimumStatus>("get_optimum_status", { refresh: false }),
     enabled,
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+};
+
+/** Published Optimum releases, newest first. An empty list means the sheet
+ *  offers the latest release only. */
+export const useOptimumVersions = (enabled = true) => {
+  return useQuery({
+    queryKey: optimumVersionsQueryKey,
+    queryFn: () => invoke<string[]>("list_optimum_versions"),
+    enabled,
+    staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
   });
 };
@@ -107,12 +120,19 @@ export function useInstallOptimum() {
   const { subscribe, release, eventRef } = useTauriRunEvents();
 
   const mutation = useMutation({
-    mutationFn: async ({ baseVersion }: { baseVersion: string }) => {
+    mutationFn: async ({
+      baseVersion,
+      optimumVersion,
+    }: {
+      baseVersion: string;
+      optimumVersion?: string;
+    }) => {
       const event = optimumEventName(baseVersion);
       await subscribe<OptimumProgress>(event, setProgress);
       try {
         return await invoke<{ version: string; optimumVersion: string }>("install_optimum", {
           baseVersion,
+          optimumVersion,
           emitevent: event,
         });
       } finally {

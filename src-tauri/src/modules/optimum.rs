@@ -161,9 +161,14 @@ fn effective_rid() -> Option<String> {
     PLATFORM.effective_rid()
 }
 
-fn manifest_url(rid: &str) -> String {
-    match test_origin() {
-        Some(origin) => format!("{origin}/optimum-manifest-{rid}.json"),
+fn manifest_url(rid: &str, version: Option<&str>) -> String {
+    if let Some(origin) = test_origin() {
+        return format!("{origin}/optimum-manifest-{rid}.json");
+    }
+    match version {
+        Some(version) => format!(
+            "https://github.com/StratumServer/Optimum/releases/download/v{version}/optimum-manifest-{rid}.json"
+        ),
         None => format!(
             "https://github.com/StratumServer/Optimum/releases/latest/download/optimum-manifest-{rid}.json"
         ),
@@ -366,10 +371,16 @@ fn manifest_cache() -> &'static Mutex<Option<CachedManifest<OptimumManifest>>> {
     MANIFEST_CACHE.get_or_init(|| Mutex::new(None))
 }
 
-async fn fetch_manifest(client: &reqwest::Client) -> Result<OptimumManifest, ManifestFailure> {
+/// Reads one manifest, the latest release or a pinned one. Only the latest is
+/// cached: a pinned release is asked for once and then reused from the overlay
+/// cache on disk.
+async fn fetch_manifest(
+    client: &reqwest::Client,
+    version: Option<&str>,
+) -> Result<OptimumManifest, ManifestFailure> {
     let rid = effective_rid().ok_or(ManifestFailure::UnsupportedSystem)?;
     let response = client
-        .get(manifest_url(&rid))
+        .get(manifest_url(&rid, version))
         .send()
         .await
         .map_err(|error| {
@@ -405,10 +416,12 @@ async fn fetch_manifest(client: &reqwest::Client) -> Result<OptimumManifest, Man
     if manifest.rid != rid {
         return Err(ManifestFailure::UnsupportedSystem);
     }
-    *lock(manifest_cache()) = Some(CachedManifest {
-        manifest: manifest.clone(),
-        fetched_at: Instant::now(),
-    });
+    if version.is_none() {
+        *lock(manifest_cache()) = Some(CachedManifest {
+            manifest: manifest.clone(),
+            fetched_at: Instant::now(),
+        });
+    }
     Ok(manifest)
 }
 
@@ -420,9 +433,18 @@ async fn fetch_manifest(client: &reqwest::Client) -> Result<OptimumManifest, Man
 async fn manifest_for_session(
     client: &reqwest::Client,
     refresh: bool,
+    version: Option<&str>,
 ) -> Result<OptimumManifest, ManifestFailure> {
-    client_fork::manifest_for_session(manifest_cache(), refresh, false, fetch_manifest(client))
-        .await
+    if let Some(version) = version {
+        return fetch_manifest(client, Some(version)).await;
+    }
+    client_fork::manifest_for_session(
+        manifest_cache(),
+        refresh,
+        false,
+        fetch_manifest(client, None),
+    )
+    .await
 }
 
 // ── Status command ──────────────────────────────────────────────────────────
@@ -456,7 +478,7 @@ pub async fn get_optimum_status(
         });
     }
     let rid = rid.unwrap_or_default();
-    match manifest_for_session(client, refresh.unwrap_or(false)).await {
+    match manifest_for_session(client, refresh.unwrap_or(false), None).await {
         Ok(manifest) => Ok(OptimumStatus {
             platform_supported: true,
             rid: Some(rid),
@@ -481,6 +503,87 @@ pub async fn get_optimum_status(
             })
         }
     }
+}
+
+// ── Release list ────────────────────────────────────────────────────────────
+
+const RELEASES_API: &str =
+    "https://api.github.com/repos/StratumServer/Optimum/releases?per_page=100";
+const VERSIONS_TTL: Duration = Duration::from_secs(10 * 60);
+
+#[derive(Deserialize)]
+struct ReleaseEntry {
+    tag_name: String,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
+}
+
+/// Stable release tags from a GitHub releases document, newest first. Anything
+/// that is not a plain version is dropped, so a tag the installer could not
+/// fetch a manifest for never reaches the picker.
+fn release_versions(body: &str) -> Vec<String> {
+    let Ok(releases) = serde_json::from_str::<Vec<ReleaseEntry>>(body) else {
+        return Vec::new();
+    };
+    let mut versions: Vec<semver::Version> = releases
+        .iter()
+        .filter(|release| !release.draft && !release.prerelease)
+        .filter_map(|release| {
+            semver::Version::parse(release.tag_name.trim().trim_start_matches('v')).ok()
+        })
+        .collect();
+    versions.sort_by(|a, b| b.cmp(a));
+    versions.dedup();
+    versions
+        .into_iter()
+        .map(|version| version.to_string())
+        .collect()
+}
+
+static VERSIONS_CACHE: OnceLock<Mutex<Option<(Instant, Vec<String>)>>> = OnceLock::new();
+
+fn versions_cache() -> &'static Mutex<Option<(Instant, Vec<String>)>> {
+    VERSIONS_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+/// The Optimum releases a user can pick from, newest first. An empty list means
+/// the release list could not be read, and the sheet offers the latest release
+/// only, exactly as before this existed.
+#[command]
+pub async fn list_optimum_versions(
+    client: State<'_, Arc<reqwest::Client>>,
+) -> Result<Vec<String>, UiError> {
+    if test_origin().is_some() {
+        return Ok(Vec::new());
+    }
+    if let Some((fetched_at, versions)) = lock(versions_cache()).clone() {
+        if fetched_at.elapsed() < VERSIONS_TTL {
+            return Ok(versions);
+        }
+    }
+
+    let client: &reqwest::Client = &client;
+    let body = match client
+        .get(RELEASES_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+    {
+        Ok(response) if response.status().is_success() => response.text().await.unwrap_or_default(),
+        Ok(response) => {
+            log_error!("[optimum] release list returned {}", response.status());
+            String::new()
+        }
+        Err(error) => {
+            log_error!("[optimum] release list failed: {error}");
+            String::new()
+        }
+    };
+    let versions = release_versions(&body);
+    *lock(versions_cache()) = Some((Instant::now(), versions.clone()));
+    Ok(versions)
 }
 
 // ── Progress emitter ────────────────────────────────────────────────────────
@@ -1168,15 +1271,16 @@ static INSTALL_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Installs or updates Optimum for `base_version`.
 ///
 /// The base version is copied to `<base>+optimum` (first install) and the copy
-/// is patched with the newest overlay that supports the base. An existing
-/// `+optimum` folder is patched in place instead, which updates it: the
-/// patch's backups under `.optimum/vanilla/` make every later run converge
-/// rather than compound.
+/// is patched with the newest overlay that supports the base, or with the
+/// release named by `optimum_version`. An existing `+optimum` folder is patched
+/// in place instead, which updates or downgrades it: the patch's backups under
+/// `.optimum/vanilla/` make every later run converge rather than compound.
 #[command]
 pub async fn install_optimum(
     app: AppHandle,
     client: State<'_, Arc<reqwest::Client>>,
     base_version: String,
+    optimum_version: Option<String>,
     emitevent: String,
 ) -> Result<OptimumInstallResult, UiError> {
     let _install_guard = InstallGuard::acquire(&INSTALL_ACTIVE).ok_or_else(|| {
@@ -1196,7 +1300,16 @@ pub async fn install_optimum(
         ));
     }
 
-    let manifest = match manifest_for_session(client, false).await {
+    let pinned = match optimum_version.as_deref().map(str::trim) {
+        Some(raw) if !raw.is_empty() => Some(
+            semver::Version::parse(raw)
+                .map_err(|_| UiError::new("optimum_bad_input", "That is not an Optimum version"))?
+                .to_string(),
+        ),
+        _ => None,
+    };
+
+    let manifest = match manifest_for_session(client, false, pinned.as_deref()).await {
         Ok(manifest) => manifest,
         Err(failure) => {
             return Err(UiError::new(
@@ -1212,7 +1325,10 @@ pub async fn install_optimum(
     {
         return Err(UiError::new(
             "optimum_unsupported_version",
-            "Optimum has no build for this game version yet",
+            match &pinned {
+                Some(version) => format!("Optimum {version} has no build for this game version"),
+                None => "Optimum has no build for this game version yet".to_string(),
+            },
         ));
     }
 
@@ -1505,6 +1621,21 @@ mod tests {
         assert!(is_optimum_version("1.22.7+optimum"));
         assert!(!is_optimum_version("1.22.7"));
         assert_eq!(optimum_version_name("1.22.7"), "1.22.7+optimum");
+    }
+
+    #[test]
+    fn release_list_keeps_stable_versions_newest_first() {
+        let body = r#"[
+            {"tag_name": "v0.4.8"},
+            {"tag_name": "v0.4.10"},
+            {"tag_name": "v0.5.0-rc.1", "prerelease": true},
+            {"tag_name": "nightly"},
+            {"tag_name": "v0.4.8"},
+            {"tag_name": "v0.3.9", "draft": true}
+        ]"#;
+        assert_eq!(release_versions(body), vec!["0.4.10", "0.4.8"]);
+        assert!(release_versions("not json").is_empty());
+        assert!(release_versions("[]").is_empty());
     }
 
     #[test]
