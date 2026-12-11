@@ -17,6 +17,7 @@
     "restoreFailed": "Wiederherstellen fehlgeschlagen"
   },
   "page": {
+    "adoptData": "Vorhandene Daten nutzen",
     "import": "Importieren",
     "newProfile": "Neues Profil",
     "emptyTitle": "Noch keine Profile",
@@ -207,7 +208,11 @@
     "linking": "Wird verknüpft…",
     "useAs": "Als „{{name}}“ verwenden",
     "defaultName": "Profil",
-    "adoptFailed": "Dieser Ordner konnte nicht verwendet werden"
+    "adoptFailed": "Dieser Ordner konnte nicht verwendet werden",
+    "chooseFolder": "Anderen Ordner wählen",
+    "chooseFolderTitle": "Vintage-Story-Datenordner auswählen",
+    "alreadyLinked": "Dieser Ordner ist bereits ein Profil",
+    "inspectFailed": "Dieser Ordner konnte nicht gelesen werden"
   },
   "legacy": {
     "found_one": "{{count}} Profil aus einer früheren Story Forge-Version gefunden",
