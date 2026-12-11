@@ -523,6 +523,7 @@ pub fn run() {
             legacy::migrate_legacy_installations,
             // Existing game data adoption
             game_data::detect_default_game_data,
+            game_data::inspect_game_data,
             game_data::adopt_game_data,
             game_data::unregister_external_profile,
             // VS Launcher (XurxoMF) installation import

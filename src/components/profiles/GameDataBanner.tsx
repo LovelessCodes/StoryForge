@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { Gamepad2, X } from "lucide-react";
+import { open as openFolderDialog } from "@tauri-apps/plugin-dialog";
+import { FolderSearch, Gamepad2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -201,10 +202,19 @@ function GameDataSubmitButton({
 
 /**
  * Banner that offers to use an existing Vintage Story installation's data
- * folder (the game's default `VintagestoryData` location) as a profile.
- * Nothing is copied or moved — the profile links to the folder.
+ * folder as a profile. The game's default locations are scanned; a folder
+ * anywhere else can be picked by hand. Nothing is copied or moved, the
+ * profile links to the folder.
  */
-export default function GameDataBanner() {
+export default function GameDataBanner({
+  open,
+  onOpenChange,
+  onRequestOpen,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRequestOpen: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: detected } = useDefaultGameData();
@@ -217,22 +227,41 @@ export default function GameDataBanner() {
   const installedNames = useInstalledVersionNames();
   const installedSet = new Set(installedNames);
 
-  const [open, setOpen] = useState(false);
-  const [selectedPath, setSelectedPath] = useState("");
-  const [name, setName] = useState("Vintage Story");
-  const [version, setVersion] = useState("");
   const [busy, setBusy] = useState(false);
 
   const pending = (detected ?? []).filter((item) => !item.registered);
-  const selected = (detected ?? []).find((item) => item.path === selectedPath);
   const versions = (gameVersions ?? []).toSorted(compareSemverDesc);
 
-  function openSheet() {
-    const first = pending[0];
-    setSelectedPath(first?.path ?? "");
-    setName("Vintage Story");
-    setVersion(pickDefaultVersion(versions, showPreRelease));
-    setOpen(true);
+  // The page remounts this component whenever the sheet opens, so the form
+  // starts from the folders and versions known at that moment.
+  const [selectedPath, setSelectedPath] = useState(() => pending[0]?.path ?? "");
+  const [custom, setCustom] = useState<DetectedGameData | null>(null);
+  const [name, setName] = useState("Vintage Story");
+  const [version, setVersion] = useState(() => pickDefaultVersion(versions, showPreRelease));
+
+  const items =
+    custom && !pending.some((item) => item.path === custom.path) ? [custom, ...pending] : pending;
+  const selected = items.find((item) => item.path === selectedPath);
+
+  /** Asks for a folder the game would not find on its own. */
+  async function browse() {
+    const picked = await openFolderDialog({
+      directory: true,
+      multiple: false,
+      title: t("profiles.gameData.chooseFolderTitle"),
+    });
+    if (typeof picked !== "string") return;
+    try {
+      const info = await invoke<DetectedGameData>("inspect_game_data", { path: picked });
+      if (info.registered) {
+        toast.error(t("profiles.gameData.alreadyLinked"));
+        return;
+      }
+      setCustom(info);
+      setSelectedPath(info.path);
+    } catch (error) {
+      toast.error(t("profiles.gameData.inspectFailed"), { description: errorMessage(error) });
+    }
   }
 
   async function adopt() {
@@ -247,7 +276,7 @@ export default function GameDataBanner() {
       await loadProfiles();
       setActiveProfileId(result.id);
       await queryClient.invalidateQueries({ queryKey: defaultGameDataQueryKey });
-      setOpen(false);
+      onOpenChange(false);
     } catch (error) {
       const message = errorMessage(error);
       toast.error(t("profiles.gameData.adoptFailed"), { description: message });
@@ -259,10 +288,10 @@ export default function GameDataBanner() {
   return (
     <>
       {!dismissed && (
-        <GameDataFoundBanner pending={pending} onDismiss={dismiss} onUse={openSheet} />
+        <GameDataFoundBanner pending={pending} onDismiss={dismiss} onUse={onRequestOpen} />
       )}
 
-      <Sheet open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+      <Sheet open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
         <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md">
           <SheetHeader className="border-b">
             <SheetTitle>{t("profiles.gameData.title")}</SheetTitle>
@@ -272,10 +301,21 @@ export default function GameDataBanner() {
           <ScrollArea scrollFade className="min-h-0 flex-1">
             <div className="grid gap-4 p-4">
               <GameDataFolderSelect
-                items={pending}
+                items={items}
                 value={selectedPath}
                 onValueChange={setSelectedPath}
               />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => void browse()}>
+                  <FolderSearch /> {t("profiles.gameData.chooseFolder")}
+                </Button>
+                {items.length <= 1 && selectedPath && (
+                  <span className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]">
+                    {selectedPath}
+                  </span>
+                )}
+              </div>
 
               <GameDataSelectedSummary selected={selected} />
 

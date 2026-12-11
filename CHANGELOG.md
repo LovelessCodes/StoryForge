@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **A data folder outside the usual place can be adopted**: the adopt sheet only offered the folders the game itself scans, so a `VintagestoryData` moved to another drive, or one the game never registered, could not be used at all. "Use existing data" now opens the sheet straight from the profiles page, and "Choose another folder" accepts any folder that looks like game data, showing its size, mods and worlds before it is linked. Nothing is copied or moved.
+
 ## [2.0.15] - 2026-12-01
 
 ### Fixed

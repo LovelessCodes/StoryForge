@@ -19,6 +19,7 @@
     "restoreFailed": "Не удалось восстановить"
   },
   "page": {
+    "adoptData": "Использовать существующие данные",
     "import": "Импорт",
     "newProfile": "Новый профиль",
     "emptyTitle": "Профилей пока нет",
@@ -217,7 +218,11 @@
     "linking": "Привязка…",
     "useAs": "Использовать как «{{name}}»",
     "defaultName": "профиль",
-    "adoptFailed": "Не удалось использовать эту папку"
+    "adoptFailed": "Не удалось использовать эту папку",
+    "chooseFolder": "Выбрать другую папку",
+    "chooseFolderTitle": "Выберите папку данных Vintage Story",
+    "alreadyLinked": "Эта папка уже добавлена как профиль",
+    "inspectFailed": "Не удалось прочитать эту папку"
   },
   "legacy": {
     "found_one": "Найден {{count}} профиль из предыдущей версии Story Forge",

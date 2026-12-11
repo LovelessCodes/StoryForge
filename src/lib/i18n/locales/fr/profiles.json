@@ -17,6 +17,7 @@
     "restoreFailed": "Échec de la restauration"
   },
   "page": {
+    "adoptData": "Utiliser des données existantes",
     "import": "Importer",
     "newProfile": "Nouveau profil",
     "emptyTitle": "Aucun profil pour l'instant",
@@ -207,7 +208,11 @@
     "linking": "Liaison…",
     "useAs": "Utiliser comme « {{name}} »",
     "defaultName": "profil",
-    "adoptFailed": "Impossible d'utiliser ce dossier"
+    "adoptFailed": "Impossible d'utiliser ce dossier",
+    "chooseFolder": "Choisir un autre dossier",
+    "chooseFolderTitle": "Sélectionner un dossier de données Vintage Story",
+    "alreadyLinked": "Ce dossier est déjà l'un de vos profils",
+    "inspectFailed": "Impossible de lire ce dossier"
   },
   "legacy": {
     "found_one": "{{count}} profil de l'ancien Story Forge détecté",
