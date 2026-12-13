@@ -96,6 +96,9 @@
       "manifestUnavailable": "Die Release-Informationen von Optimum konnten nicht geladen werden.",
       "noBuildForVersion": "Optimum hat noch keinen Build für Version {{version}}.",
       "summary": "Optimum {{version}} für Vintage Story {{base}}",
+      "versionLabel": "Optimum-Version",
+      "versionLatest": "Aktuellste ({{version}})",
+      "versionHint": "Wähle eine ältere Version, wenn eine neuere etwas kaputt macht.",
       "copyNote": "Erstellt eine zusätzliche Kopie des Versionsordners; das Original bleibt unverändert.",
       "retry": "Erneut versuchen"
     },
