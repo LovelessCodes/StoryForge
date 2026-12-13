@@ -92,6 +92,9 @@
       "manifestUnavailable": "无法加载 Optimum 的版本信息。",
       "noBuildForVersion": "Optimum 还没有适用于版本 {{version}} 的构建。",
       "summary": "适用于 Vintage Story {{base}} 的 Optimum {{version}}",
+      "versionLabel": "Optimum 版本",
+      "versionLatest": "最新 ({{version}})",
+      "versionHint": "如果较新的版本出现问题，可以选择较早的版本。",
       "copyNote": "会额外复制一份版本文件夹，原始文件夹保持原样。",
       "retry": "重试"
     },

@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Optimum can be installed at a version you pick**: Install and Update always took the newest published overlay, so when a new Optimum release broke something the only way back was to stop using Optimum. The install sheet now lists the published releases and takes the one you choose, and an existing `+optimum` build is re-patched from the patch's own vanilla backups, so going back to an older release converges instead of compounding. The list comes from Optimum's releases and falls back to the latest release when it cannot be read.
+
 ## [2.0.15] - 2026-12-01
 
 ### Fixed
