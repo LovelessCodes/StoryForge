@@ -542,9 +542,12 @@ fn release_versions(body: &str) -> Vec<String> {
         .collect()
 }
 
-static VERSIONS_CACHE: OnceLock<Mutex<Option<(Instant, Vec<String>)>>> = OnceLock::new();
+/// Release tags together with the moment they were fetched.
+type CachedVersions = Option<(Instant, Vec<String>)>;
 
-fn versions_cache() -> &'static Mutex<Option<(Instant, Vec<String>)>> {
+static VERSIONS_CACHE: OnceLock<Mutex<CachedVersions>> = OnceLock::new();
+
+fn versions_cache() -> &'static Mutex<CachedVersions> {
     VERSIONS_CACHE.get_or_init(|| Mutex::new(None))
 }
 
