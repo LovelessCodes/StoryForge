@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A data folder outside the usual place can be adopted**: the adopt sheet only offered the folders the game itself scans, so a `VintagestoryData` moved to another drive, or one the game never registered, could not be used at all. "Use existing data" now opens the sheet straight from the profiles page, and "Choose another folder" accepts any folder that looks like game data, showing its size, mods and worlds before it is linked. Nothing is copied or moved.
 - **Optimum can be installed at a version you pick**: Install and Update always took the newest published overlay, so when a new Optimum release broke something the only way back was to stop using Optimum. The install sheet now lists the published releases and takes the one you choose, and an existing `+optimum` build is re-patched from the patch's own vanilla backups, so going back to an older release converges instead of compounding. The list comes from Optimum's releases and falls back to the latest release when it cannot be read.
 
 ## [2.0.15] - 2026-12-01

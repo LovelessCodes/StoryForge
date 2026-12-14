@@ -1,5 +1,6 @@
-//! Adoption of an existing Vintage Story data folder (the game's default
-//! `VintagestoryData` location) as a Story Forge profile.
+//! Adoption of an existing Vintage Story data folder (usually the game's
+//! default `VintagestoryData` location, but any folder works) as a Story Forge
+//! profile.
 //!
 //! Nothing is copied or moved: the profile links to the folder, the
 //! `external-profiles.json` registry marks it as app-managed (so mod, world
@@ -103,6 +104,19 @@ fn count_zips(dir: &Path) -> usize {
         .unwrap_or(0)
 }
 
+/// Summarizes one data folder for the adopt sheet.
+fn describe_game_data(app: &AppHandle, path: &Path) -> DetectedGameData {
+    let size_bytes = dir_size_cached(path);
+    DetectedGameData {
+        registered: is_external_profile_dir(app, path),
+        has_saves: path.join("Saves").is_dir(),
+        mod_count: count_zips(path),
+        path: path.to_string_lossy().to_string(),
+        size_bytes,
+        size_display: format_size(size_bytes),
+    }
+}
+
 /// Finds existing Vintage Story data folders in the game's default locations.
 #[command]
 pub async fn detect_default_game_data(app: AppHandle) -> Result<Vec<DetectedGameData>, UiError> {
@@ -113,17 +127,28 @@ pub async fn detect_default_game_data(app: AppHandle) -> Result<Vec<DetectedGame
             if !looks_like_game_data(&path) {
                 continue;
             }
-            let size_bytes = dir_size_cached(&path);
-            results.push(DetectedGameData {
-                registered: is_external_profile_dir(&handle, &path),
-                has_saves: path.join("Saves").is_dir(),
-                mod_count: count_zips(&path),
-                path: path.to_string_lossy().to_string(),
-                size_bytes,
-                size_display: format_size(size_bytes),
-            });
+            results.push(describe_game_data(&handle, &path));
         }
         Ok(results)
+    })
+    .await
+    .map_err(|e| UiError::new("internal_error", format!("Game data scan failed: {e}")))?
+}
+
+/// Describes a data folder the user picked by hand, so the adopt sheet can
+/// offer it the same way it offers the folders the game itself would use.
+#[command]
+pub async fn inspect_game_data(app: AppHandle, path: String) -> Result<DetectedGameData, UiError> {
+    let handle = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let dir = PathBuf::from(&path);
+        if !looks_like_game_data(&dir) {
+            return Err(UiError::new(
+                "not_found",
+                "That folder does not look like a Vintage Story data folder",
+            ));
+        }
+        Ok(describe_game_data(&handle, &dir))
     })
     .await
     .map_err(|e| UiError::new("internal_error", format!("Game data scan failed: {e}")))?

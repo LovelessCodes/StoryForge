@@ -17,6 +17,7 @@
     "restoreFailed": "Restore failed"
   },
   "page": {
+    "adoptData": "Use existing data",
     "import": "Import",
     "newProfile": "New Profile",
     "emptyTitle": "No profiles yet",
@@ -207,7 +208,11 @@
     "linking": "Linking…",
     "useAs": "Use as \"{{name}}\"",
     "defaultName": "profile",
-    "adoptFailed": "Could not use that folder"
+    "adoptFailed": "Could not use that folder",
+    "chooseFolder": "Choose another folder",
+    "chooseFolderTitle": "Select a Vintage Story data folder",
+    "alreadyLinked": "That folder is already one of your profiles",
+    "inspectFailed": "Could not read that folder"
   },
   "legacy": {
     "found_one": "{{count}} profile from the previous Story Forge found",

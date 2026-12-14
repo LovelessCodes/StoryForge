@@ -1,4 +1,4 @@
-import { FileDown, IdCard } from "lucide-react";
+import { FileDown, FolderSearch, IdCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +32,14 @@ export default function ProfilesPage() {
   const [editing, setEditing] = useState<Profile | null>(null);
   const [dialogSession, setDialogSession] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
+  const [adoptOpen, setAdoptOpen] = useState(false);
+  const [adoptSession, setAdoptSession] = useState(0);
+
+  /** Remounts the adopt sheet so its form starts from the folders found now. */
+  function openAdopt() {
+    setAdoptSession((session) => session + 1);
+    setAdoptOpen(true);
+  }
 
   useEffect(() => {
     void loadProfiles();
@@ -55,6 +63,9 @@ export default function ProfilesPage() {
   return (
     <div className="grid gap-6">
       <div className="flex items-center justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={openAdopt}>
+          <FolderSearch /> {t("profiles.page.adoptData")}
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
           <FileDown /> {t("profiles.page.import")}
         </Button>
@@ -63,7 +74,12 @@ export default function ProfilesPage() {
         </Button>
       </div>
 
-      <GameDataBanner />
+      <GameDataBanner
+        key={adoptSession}
+        open={adoptOpen}
+        onOpenChange={setAdoptOpen}
+        onRequestOpen={openAdopt}
+      />
       <LegacyMigrationBanner />
       <LegacyLocateRow />
       <VsLauncherBanner />

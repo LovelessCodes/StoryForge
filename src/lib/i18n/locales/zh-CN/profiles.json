@@ -16,6 +16,7 @@
     "restoreFailed": "恢复失败"
   },
   "page": {
+    "adoptData": "使用现有数据",
     "import": "导入",
     "newProfile": "新建配置档",
     "emptyTitle": "还没有配置档",
@@ -202,7 +203,11 @@
     "linking": "正在链接…",
     "useAs": "用作“{{name}}”",
     "defaultName": "配置档",
-    "adoptFailed": "无法使用该文件夹"
+    "adoptFailed": "无法使用该文件夹",
+    "chooseFolder": "选择其他文件夹",
+    "chooseFolderTitle": "选择 Vintage Story 数据文件夹",
+    "alreadyLinked": "该文件夹已经是一个配置档",
+    "inspectFailed": "无法读取该文件夹"
   },
   "legacy": {
     "found_other": "发现来自先前 Story Forge 的 {{count}} 个配置档",

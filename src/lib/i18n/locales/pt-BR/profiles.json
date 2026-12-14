@@ -17,6 +17,7 @@
     "restoreFailed": "Falha na restauração"
   },
   "page": {
+    "adoptData": "Usar dados existentes",
     "import": "Importar",
     "newProfile": "Novo perfil",
     "emptyTitle": "Nenhum perfil ainda",
@@ -207,7 +208,11 @@
     "linking": "Vinculando…",
     "useAs": "Usar como \"{{name}}\"",
     "defaultName": "perfil",
-    "adoptFailed": "Não foi possível usar essa pasta"
+    "adoptFailed": "Não foi possível usar essa pasta",
+    "chooseFolder": "Escolher outra pasta",
+    "chooseFolderTitle": "Selecione uma pasta de dados do Vintage Story",
+    "alreadyLinked": "Essa pasta já é um dos seus perfis",
+    "inspectFailed": "Não foi possível ler essa pasta"
   },
   "legacy": {
     "found_one": "{{count}} perfil do Story Forge anterior encontrado",
