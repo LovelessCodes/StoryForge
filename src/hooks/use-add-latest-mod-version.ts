@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 import { hashPath, latestRelease } from "@/lib/helpers";
 import { t } from "@/lib/i18n";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import type { Mod, ModInfo } from "@/lib/types";
 
 import { invalidateQueriesFor, useDownloadManager, waitForDownload } from "./use-download-manager";
@@ -34,7 +35,8 @@ export const useAddLatestModVersion = ({
         modid: mod.modid.toString(),
       })) as ModInfo;
       const release = latestRelease(modInfo.mod.releases);
-      if (!release?.mainfile) {
+      const url = release ? modReleaseDownloadUrl(release) : null;
+      if (!release || !url) {
         throw new Error(`No download available for ${modInfo.mod.name}`);
       }
       const token = `mod:${mod.modid}:${release.modversion}:${hashPath(path)}`;
@@ -46,7 +48,7 @@ export const useAddLatestModVersion = ({
           (modsDirectory
             ? (modsDirectory.split(/[/\\]/).pop() ?? null)
             : t("downloads.standalone")),
-        url: release.mainfile,
+        url,
         destpath: path,
         modsDirectory: modsDirectory ?? null,
         refreshOwnedByCaller: true,

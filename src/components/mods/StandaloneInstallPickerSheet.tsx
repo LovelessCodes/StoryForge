@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/sheet";
 import { useHostedServers } from "@/hooks/queries/server-hosting";
 import { hashPath, latestRelease, pathDelimiter } from "@/lib/helpers";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import { toast } from "@/lib/notify";
 import type { Mod, ModInfo, Release } from "@/lib/types";
 import { useProfiles } from "@/stores/profiles";
@@ -105,7 +106,8 @@ export function StandaloneInstallPickerSheet({
 
   const { mutate: installMod, isPending } = useMutation({
     mutationFn: async ({ dest, release }: { dest: Destination; release: Release }) => {
-      if (!release.mainfile) {
+      const url = modReleaseDownloadUrl(release);
+      if (!url) {
         throw new Error(t("mods.standaloneInstall.noDownload", { name }));
       }
       // The destination ends in `/Mods`; the profile/server root is what the
@@ -120,7 +122,7 @@ export function StandaloneInstallPickerSheet({
         token: `mod:${mod.modid}:${release.modversion}:${hashPath(dest.path)}`,
         label: `${name} v${release.modversion}`,
         detail: dest.name,
-        url: release.mainfile,
+        url,
         destpath: dest.path,
         modsDirectory,
       });

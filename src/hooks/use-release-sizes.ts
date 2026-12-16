@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useMemo } from "react";
 
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import type { Release, ReleaseSize } from "@/lib/types";
 
 /**
@@ -25,7 +26,13 @@ export const releaseSizesQueryKey = (modid: string, urls: string[]) => [
  */
 export const useReleaseSizes = (releases: Release[] | undefined, enabled: boolean) => {
   const modid = releases?.[0]?.modidstr ?? "";
-  const urls = useMemo(() => (releases ?? []).map((release) => release.mainfile), [releases]);
+  const urls = useMemo(
+    () =>
+      (releases ?? [])
+        .map((release) => modReleaseDownloadUrl(release))
+        .filter((url): url is string => url !== null),
+    [releases],
+  );
   return useQuery({
     enabled: enabled && urls.length > 0,
     queryFn: () => invoke("fetch_release_sizes", { urls }) as Promise<ReleaseSize[]>,

@@ -1,6 +1,7 @@
 import { type UseMutationOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { hashPath, pathDelimiter } from "@/lib/helpers";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 
 import { invalidateQueriesFor, useDownloadManager, waitForDownload } from "./use-download-manager";
 import type { ModUpdate } from "./use-mod-updates";
@@ -40,7 +41,8 @@ export const useAddModUpdateToProfile = (
       destinationLabel?: string;
       label?: string;
     }) => {
-      if (!mod.mainfile) {
+      const url = modReleaseDownloadUrl(mod);
+      if (!url) {
         throw new Error(`No download available for ${mod.filename}`);
       }
       // The token hashes the directory the file lands in (not the profile
@@ -51,7 +53,7 @@ export const useAddModUpdateToProfile = (
         token,
         label: label ?? `${mod.filename.replace(/\.zip$/i, "")} v${mod.modversion}`,
         detail: destinationLabel ?? null,
-        url: mod.mainfile,
+        url,
         destpath,
         modsDirectory,
         refreshOwnedByCaller: true,

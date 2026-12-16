@@ -34,8 +34,13 @@ pub struct ModRemoveParams {
 
 #[derive(Debug, Deserialize)]
 struct ModRelease {
+    #[serde(default)]
     mainfile: String,
     modversion: String,
+    #[serde(default)]
+    fileid: Option<u64>,
+    #[serde(default)]
+    filename: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -431,6 +436,91 @@ fn copy_file_atomic(source: &Path, destination: &Path) -> Result<(), UiError> {
     Ok(())
 }
 
+const MODDB_ORIGIN: &str = "https://mods.vintagestory.at";
+
+fn url_scheme_len(value: &str) -> Option<usize> {
+    let (scheme, _) = value.split_once(':')?;
+    let mut chars = scheme.chars();
+    let first = chars.next()?;
+    if !first.is_ascii_alphabetic() {
+        return None;
+    }
+    if chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) {
+        Some(scheme.len())
+    } else {
+        None
+    }
+}
+
+fn has_url_scheme(value: &str) -> bool {
+    url_scheme_len(value).is_some_and(|len| value[len..].starts_with("://"))
+}
+
+fn encode_path_segment(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric()
+            || matches!(
+                byte,
+                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+            )
+        {
+            encoded.push(byte as char);
+        } else {
+            use std::fmt::Write as _;
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    encoded
+}
+
+/// Absolute URL for a ModDB release zip.
+///
+/// ModDB now returns root-relative `mainfile` values such as
+/// `/download//name.zip`, which reqwest rejects while building the request.
+/// Rebuild the canonical absolute URL from `fileid` and `filename` when they
+/// are usable, otherwise resolve the relative `mainfile` against ModDB.
+/// Absolute `mainfile` values pass through unchanged.
+fn mod_release_download_url(
+    mainfile: &str,
+    fileid: Option<u64>,
+    filename: Option<&str>,
+) -> Option<String> {
+    let raw_mainfile = mainfile.trim();
+    let mainfile = if raw_mainfile.chars().any(char::is_whitespace) {
+        ""
+    } else {
+        raw_mainfile
+    };
+    if has_url_scheme(mainfile) {
+        return Some(mainfile.to_string());
+    }
+
+    let filename = filename.map(str::trim).unwrap_or("");
+    if let Some(fileid) = fileid.filter(|id| *id > 0) {
+        if !filename.is_empty() && !filename.contains(['/', '\\']) {
+            return Some(format!(
+                "{MODDB_ORIGIN}/download/{fileid}/{}",
+                encode_path_segment(filename)
+            ));
+        }
+    }
+
+    if mainfile.is_empty() {
+        return None;
+    }
+    if let Some(rest) = mainfile.strip_prefix("//") {
+        return Some(format!("https://{rest}"));
+    }
+    if mainfile.starts_with('/') {
+        return Some(format!("{MODDB_ORIGIN}{mainfile}"));
+    }
+    if url_scheme_len(mainfile).is_some() {
+        return None;
+    }
+    Some(format!("{MODDB_ORIGIN}/{mainfile}"))
+}
+
 /// Download a mod by modid + version into a Mods directory.
 /// Returns the saved filename.
 pub async fn download_mod_file(
@@ -533,12 +623,22 @@ pub async fn download_mod_file(
             message: format!("No release found for version {}", version),
         })?;
 
-    let download_url = &release.mainfile;
+    let download_url = mod_release_download_url(
+        &release.mainfile,
+        release.fileid,
+        release.filename.as_deref(),
+    )
+    .ok_or_else(|| {
+        UiError::new(
+            "invalid_url",
+            format!("No usable download URL for {modid}@{version}"),
+        )
+    })?;
     log_info!("download_mod_file: download_url={}", download_url);
 
     // 3. Download the mod file
     let response = client
-        .get(download_url)
+        .get(&download_url)
         .send()
         .await
         .map_err(|e| UiError::new("request_error", format!("Download request error: {e}")))?;
@@ -2466,6 +2566,56 @@ mod tests {
         assert!(is_in_disabled_set(&disabled, "extraoverlays"));
         assert!(!is_in_disabled_set(&disabled, "stonequarry"));
         assert!(!is_in_disabled_set(&[], "carryon"));
+    }
+
+    #[test]
+    fn mod_release_download_urls_are_normalized() {
+        assert_eq!(
+            mod_release_download_url(
+                "https://cdn.example.com/mod.zip?dl=1",
+                Some(123),
+                Some("ignored.zip"),
+            )
+            .as_deref(),
+            Some("https://cdn.example.com/mod.zip?dl=1")
+        );
+        assert_eq!(
+            mod_release_download_url(
+                "/download//ACulinaryArtillery_2.0.0-dev.33.zip",
+                Some(147480),
+                Some("ACulinaryArtillery_2.0.0-dev.33.zip"),
+            )
+            .as_deref(),
+            Some(
+                "https://mods.vintagestory.at/download/147480/ACulinaryArtillery_2.0.0-dev.33.zip"
+            )
+        );
+        assert_eq!(
+            mod_release_download_url("", Some(42), Some("mod.zip")).as_deref(),
+            Some("https://mods.vintagestory.at/download/42/mod.zip")
+        );
+        assert_eq!(
+            mod_release_download_url("/download//mod.zip", Some(0), Some("mod.zip")).as_deref(),
+            Some("https://mods.vintagestory.at/download//mod.zip")
+        );
+        assert_eq!(
+            mod_release_download_url("//cdn.example.com/mod.zip", None, None).as_deref(),
+            Some("https://cdn.example.com/mod.zip")
+        );
+        assert_eq!(
+            mod_release_download_url("/download//mod.zip", Some(42), Some("../mod.zip")).as_deref(),
+            Some("https://mods.vintagestory.at/download//mod.zip")
+        );
+        assert_eq!(
+            mod_release_download_url("/download//mod.zip", Some(42), Some("mod name.zip"))
+                .as_deref(),
+            Some("https://mods.vintagestory.at/download/42/mod%20name.zip")
+        );
+        assert_eq!(mod_release_download_url("   ", Some(0), Some("")), None);
+        assert_eq!(
+            mod_release_download_url("https://example.com/a b.zip", Some(0), Some("")),
+            None
+        );
     }
 
     #[test]

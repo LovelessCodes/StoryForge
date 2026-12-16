@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useReleaseSizes } from "@/hooks/use-release-sizes";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import type { ModInfo, Release } from "@/lib/types";
 
 import { ModChangelog } from "./ModChangelog";
@@ -52,7 +53,10 @@ export function ModVersionPicker({
   // would HEAD every release it ever published.
   const [sizesRequested, setSizesRequested] = useState(false);
   const sizes = useReleaseSizes(releases, sizesRequested);
-  const sizeFor = (release: Release) => sizes.data?.get(release.mainfile);
+  const sizeFor = (release: Release) => {
+    const url = modReleaseDownloadUrl(release);
+    return url ? sizes.data?.get(url) : undefined;
+  };
   const selectedSize = selected ? sizeFor(selected) : undefined;
   return (
     <div className="grid gap-2">
