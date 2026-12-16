@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.17] - 2026-12-16
+
+### Fixed
+
+- **Mod downloads work again after a ModDB API change**: ModDB now returns release `mainfile` values as root-relative paths such as `/download//name.zip`, which failed while building the download request. Story Forge now rebuilds the canonical ModDB download URL from the release's `fileid` and `filename`, falling back to resolving relative URLs against ModDB, so installing, updating and dependency downloads work again.
+
 ## [2.0.16] - 2026-12-14
 
 ### Added
