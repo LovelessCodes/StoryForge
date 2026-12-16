@@ -25,6 +25,7 @@ import {
 import { useAddModToProfile } from "@/hooks/use-add-mod-to-profile";
 import { installedModsQueryKey } from "@/hooks/use-installed-mods";
 import { modUpdatesQueryKey } from "@/hooks/use-mod-updates";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import { planImport, type ImportPlanEntry, type ModpackManifest } from "@/lib/modpack-manifest";
 import { toast } from "@/lib/notify";
 import type { ModInfo, OutputMod } from "@/lib/types";
@@ -93,7 +94,7 @@ export function ImportModpackSheet({
       const release = info.mod.releases.find(
         (candidate) => candidate.modversion === row.entry.version,
       );
-      if (!release?.mainfile) {
+      if (!release || !modReleaseDownloadUrl(release)) {
         throw new Error(
           t("mods.modpackIO.importSheet.missingVersion", { version: row.entry.version }),
         );

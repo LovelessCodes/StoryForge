@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/errors";
 import { buildVersionPath, hashPath, pathDelimiter, zipfolderprefix } from "@/lib/helpers";
 import { t } from "@/lib/i18n";
 import { pickDependencyRelease } from "@/lib/mod-dependencies";
+import { modReleaseDownloadUrl } from "@/lib/mod-url";
 import { toast } from "@/lib/notify";
 import type { ModInfo, OutputMod, PausedDownload, ProgressPayload } from "@/lib/types";
 import { claimVersionDownload, releaseVersionDownload } from "@/lib/version-download-lock";
@@ -182,14 +183,15 @@ async function queueDependency(
   try {
     const info = (await invoke("fetch_mod_info", { modid: id })) as ModInfo;
     const release = pickDependencyRelease(info.mod.releases, request.constraint ?? "");
-    if (!release?.mainfile) return;
+    const url = release ? modReleaseDownloadUrl(release) : null;
+    if (!release || !url) return;
 
     const token = `mod:${info.mod.modid}:${release.modversion}:${hashPath(target.destpath)}`;
     queueModDownload(queryClient, {
       token,
       label: `${info.mod.name} v${release.modversion}`,
       detail: target.detail,
-      url: release.mainfile,
+      url,
       destpath: target.destpath,
       modsDirectory: target.modsDirectory,
     });
